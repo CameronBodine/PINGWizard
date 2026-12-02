@@ -38,12 +38,12 @@ def get_shortcut_location(home_p: str):
     while True:
         event, values = window.read()
 
-        if event == "Quit" or event == "Submit":
+        if event in (sg.WIN_CLOSED, "Quit", "Submit"):
             break
 
     window.close()
 
-    if event == "Quit":
+    if event in (sg.WIN_CLOSED, "Quit"):
         sys.exit()
 
     return values['shortcut_path']
@@ -51,10 +51,11 @@ def get_shortcut_location(home_p: str):
 
 def windows_shortcut(conda_base: str, conda_env: str, f: str):
 
-    to_write = """set conda_base="{}"\n""".format(conda_base)+\
-               """set conda_env="{}"\n""".format(conda_env)+\
+    to_write = """set "conda_base={}"\n""".format(conda_base)+\
+               """set "conda_env={}"\n""".format(conda_env)+\
                "\n"+\
-               '''call %conda_base%\\Scripts\\activate %conda_env%\n\n'''+\
+               '''call "%conda_base%\\Scripts\\activate" "%conda_env%"\n'''+\
+               '''if errorlevel 1 (echo Failed to activate PINGWizard environment & pause & exit /b 1)\n\n'''+\
                "call conda env list\n\n"+\
                "echo Launching PINGWizard\n"+\
                "python -m pingwizard\n"+\
@@ -75,7 +76,7 @@ def linux_shortcut(conda_base: str, conda_env: str, f: str):
                """conda_base="{}"\n""".format(conda_base)+\
                """conda_env="{}"\n""".format(conda_env)+\
                "\n"+\
-               '''source $conda_base/bin/activate $conda_env\n'''+\
+               '''source "$conda_base/bin/activate" "$conda_env" || exit 1\n'''+\
                "\n"+\
                "echo Launching PINGWizard\n"+\
                "python -m pingwizard\n"
@@ -86,7 +87,7 @@ def linux_shortcut(conda_base: str, conda_env: str, f: str):
         file.write(to_write)
 
     # Make executable
-    subprocess.run('''chmod u+x "{}"'''.format(f), shell=True)
+    subprocess.run(['chmod', 'u+x', f], check=True)
 
     # Print instructions
     print('\n\nLaunch PINGWizard from the console by passing')
@@ -99,14 +100,10 @@ def linux_shortcut(conda_base: str, conda_env: str, f: str):
 
 def create_shortcut():
 
-    # Get ping Environment Path
     conda_env = os.environ['CONDA_PREFIX']
-
-    # Get Conda base path from ping environment path
-    conda_base = conda_env.split('envs')[0]
-
-    # Reset conda_env
-    conda_env = 'ping'
+    conda_base = subprocess.run(
+        [os.environ.get('CONDA_EXE', 'conda'), 'info', '--base'],
+        check=True, capture_output=True, text=True).stdout.strip()
 
     # Get shorcut location
     file_path = get_shortcut_location(home_path)
@@ -115,11 +112,17 @@ def create_shortcut():
     if "Windows" in platform.system():
         # Set file_path
         file_path = os.path.join(file_path, "PINGWizard.bat")
+        if os.path.exists(file_path) and sg.popup_yes_no(
+                'Replace the existing shortcut?\n{}'.format(file_path)) != 'Yes':
+            return
         windows_shortcut(conda_base=conda_base, conda_env=conda_env, f=file_path)
 
     else:
         # Set file_path
         file_path = os.path.join(file_path, "PINGWizard.sh")
+        if os.path.exists(file_path) and sg.popup_yes_no(
+                'Replace the existing shortcut?\n{}'.format(file_path)) != 'Yes':
+            return
         linux_shortcut(conda_base=conda_base, conda_env=conda_env, f=file_path)
 
 

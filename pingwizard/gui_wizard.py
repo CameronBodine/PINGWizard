@@ -1,10 +1,9 @@
 
 import sys, os
-import importlib
-import importlib.util
 import time
 import subprocess
 from pingwizard.version import __version__ as pwversion
+from pingwizard.environments import discover, command
 
 import FreeSimpleGUI as sg
 
@@ -23,16 +22,23 @@ if not os.path.isfile(pingmapper_logo):
 rockmapper_logo = os.path.join(SCRIPT_DIR, "assets", "RockMapper_Logo.png")
 
 
-def _utility_version(name):
-    if importlib.util.find_spec(name) is None:
-        return None
-    return importlib.import_module(name + '.version').__version__
-
 def wizard():
 
     print("Welcome to the PING Wizard!")
-    pmversion = _utility_version('pingmapper')
-    rmversion = _utility_version('rockmapper')
+    try:
+        conda, conda_base, environments, warnings = discover()
+    except RuntimeError as exc:
+        sg.popup_error(str(exc), title='PING Wizard')
+        return
+    if warnings:
+        sg.popup_error('Some environments could not be inspected:\n\n{}'.format(
+            '\n'.join(warnings)), title='PING Wizard')
+    pm_envs = environments['pingmapper']
+    rm_envs = environments['rockmapper']
+    pmversion = pm_envs[0][1] if pm_envs else None
+    rmversion = rm_envs[0][1] if rm_envs else None
+    pm_choices = {'{} (v{})'.format(prefix, version): prefix for prefix, version in pm_envs}
+    rm_choices = {'{} (v{})'.format(prefix, version): prefix for prefix, version in rm_envs}
 
     # Default to debug verbosity for installer runs unless explicitly overridden
     if 'PINGINSTALLER_VERBOSITY' not in os.environ:
@@ -51,7 +57,7 @@ def wizard():
     
     ## Description
     pm_desc = sg.Text("PINGMapper ({}) - Open-source interface for processing recreation-grade side scan sonar datasets and reproducibly mapping benthic habitat.".format(
-        'ver. ' + pmversion if pmversion is not None else 'not installed'),
+        'installed' if pmversion is not None else 'not installed'),
         font=("Helvetica", 10), justification="left", size=(30, 5))
 
     ## Logo
@@ -73,7 +79,7 @@ def wizard():
     pm_check_btn = sg.Button("Check for Updates", key="check_updates", button_color="grey", size=(10, 2), disabled=pmversion is None)
 
     rm_desc = sg.Text("RockMapper ({}) - Predict and map rocky substrate from side-scan sonar mosaics.".format(
-        'ver. ' + rmversion if rmversion is not None else 'not installed'),
+        'installed' if rmversion is not None else 'not installed'),
         font=("Helvetica", 10), justification="left", size=(30, 5))
     rm_logo = sg.Image(rockmapper_logo, subsample=3)
     rm_gui_text = sg.Text("Map\nSubstrate", font=("Helvetica", 10, "bold"), size=(11, 2))
@@ -91,6 +97,11 @@ def wizard():
         [sg.HorizontalSeparator()],
         [sg.HorizontalSeparator()],
         [pm_logo, pm_desc],
+        [sg.Text('Environment:', size=(11, 1)),
+         sg.Combo(list(pm_choices),
+                  default_value=next(iter(pm_choices), ''),
+                  key='pingmapper_env', readonly=True, size=(50, 1),
+                  disabled=not pm_envs)],
         # [pm_title],
         # [pm_desc],
         [pm_gui_text, sg.VerticalSeparator(), pm_gui_btn, pm_batch_gui_btn],
@@ -98,6 +109,11 @@ def wizard():
         [pm_install_text, sg.VerticalSeparator(), pm_install_btn, pm_check_btn],
         [sg.HorizontalSeparator()],
         [rm_logo, rm_desc],
+        [sg.Text('Environment:', size=(11, 1)),
+         sg.Combo(list(rm_choices),
+                  default_value=next(iter(rm_choices), ''),
+                  key='rockmapper_env', readonly=True, size=(50, 1),
+                  disabled=not rm_envs)],
         [rm_gui_text, sg.VerticalSeparator(), rm_gui_btn],
         [sg.HorizontalSeparator()],
         [sg.HorizontalSeparator()],
@@ -178,10 +194,10 @@ def wizard():
         if (event in ("launch_pingmapper_gui", "launch_pingmapper_batch_gui",
                       "test", "test_large", "pinginstaller", "check_updates")
                 and pmversion is None):
-            sg.popup_error("PINGMapper is not installed in this Python environment.")
+            sg.popup_error("PINGMapper was not found in a supported Conda environment.")
             continue
         if event == "launch_rockmapper_gui" and rmversion is None:
-            sg.popup_error("RockMapper is not installed in this Python environment.")
+            sg.popup_error("RockMapper was not found in a supported Conda environment.")
             continue
 
         # Launch PINGMapper GUI
@@ -223,14 +239,12 @@ def wizard():
             
             import tempfile
             
-            conda_base = os.environ.get('CONDA_PREFIX', '').split('envs')[0].rstrip(os.sep)
-            
             # Create a temporary batch file to run the installer in a new window
             with tempfile.NamedTemporaryFile(mode='w', suffix='.bat', delete=False) as f:
                 f.write(f'''@echo off
 setlocal enabledelayedexpansion
-cd /d {conda_base}
-                   call {conda_base}\\condabin\\conda.bat activate base
+cd /d "{conda_base}"
+call "{conda_base}\\condabin\\conda.bat" activate base
 if errorlevel 1 (
     echo Failed to activate base environment
     pause
@@ -273,8 +287,13 @@ pause
         _minimize_wizard(window)
         try:
             # Run the selected module in a child process to avoid GUI state conflicts.
-            cmd = [sys.executable, '-m', module_name, *module_args]
-            result = subprocess.run(cmd, env=os.environ.copy())
+            prefix = (rm_choices[values['rockmapper_env']] if module_name == 'rockmapper'
+                      else pm_choices[values['pingmapper_env']])
+            cmd = command(conda, prefix, module_name, module_args)
+            child_env = os.environ.copy()
+            child_env.pop('PYTHONPATH', None)
+            child_env.pop('PYTHONHOME', None)
+            result = subprocess.run(cmd, env=child_env)
             if result.returncode != 0:
                 print(f"Warning: {module_name} exited with code {result.returncode}")
                 sg.popup_error("{} exited with code {}. See the terminal for details.".format(
