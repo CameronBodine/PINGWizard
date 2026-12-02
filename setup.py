@@ -16,6 +16,7 @@ setup(
     long_description=LONG_DESCRIPTION,
     long_description_content_type='text/markdown',
     packages=find_packages(),
+    package_data={"pingwizard": ["assets/PINGMapper_Logo_small.png", "assets/RockMapper_Logo.png"]},
     data_files=[("pingmapper_config", ["pingwizard/assets/PINGMapper_Logo_small.png"])],
     classifiers=[
         "Development Status :: 3 - Alpha",
@@ -42,7 +43,7 @@ setup(
         "oceanography",
         "limnology",],
     python_requires=">=3.6",
-    install_requires=[],
+    install_requires=['FreeSimpleGUI'],
     project_urls={
         "Issues": "https://github.com/CameronBodine/PINGWizard/issues",
         "GitHub":"https://github.com/CameronBodine/PINGWizard",

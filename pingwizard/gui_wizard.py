@@ -1,11 +1,10 @@
 
 import sys, os
+import importlib
+import importlib.util
 import time
 import subprocess
 from pingwizard.version import __version__ as pwversion
-from pingwizard.check_available_updates import check
-
-from pingmapper.version import __version__ as pmversion
 
 import FreeSimpleGUI as sg
 
@@ -16,15 +15,24 @@ PACKAGE_DIR = os.path.dirname(SCRIPT_DIR)
 sys.path.append(PACKAGE_DIR)
 
 # Logo's
-env_dir = os.environ['CONDA_PREFIX']
+env_dir = os.environ.get('CONDA_PREFIX', sys.prefix)
 pingmapper_logo_name = "PINGMapper_Logo_small.png"
 pingmapper_logo = os.path.join(env_dir, 'pingmapper_config', pingmapper_logo_name)
 if not os.path.isfile(pingmapper_logo):
     pingmapper_logo = os.path.join(SCRIPT_DIR, "assets", pingmapper_logo_name)
+rockmapper_logo = os.path.join(SCRIPT_DIR, "assets", "RockMapper_Logo.png")
+
+
+def _utility_version(name):
+    if importlib.util.find_spec(name) is None:
+        return None
+    return importlib.import_module(name + '.version').__version__
 
 def wizard():
 
     print("Welcome to the PING Wizard!")
+    pmversion = _utility_version('pingmapper')
+    rmversion = _utility_version('rockmapper')
 
     # Default to debug verbosity for installer runs unless explicitly overridden
     if 'PINGINSTALLER_VERBOSITY' not in os.environ:
@@ -42,25 +50,35 @@ def wizard():
     pm_title = sg.Text("PINGMapper", font=("Helvetica", 16), justification="center")
     
     ## Description
-    pm_desc = sg.Text("PINGMapper (ver. {}) - Open-source interface for processing recreation-grade side scan sonar datasets and reproducibly mapping benthic habitat.".format(pmversion), font=("Helvetica", 10), justification="left", size=(30, 5))
+    pm_desc = sg.Text("PINGMapper ({}) - Open-source interface for processing recreation-grade side scan sonar datasets and reproducibly mapping benthic habitat.".format(
+        'ver. ' + pmversion if pmversion is not None else 'not installed'),
+        font=("Helvetica", 10), justification="left", size=(30, 5))
 
     ## Logo
     pm_logo = sg.Image(pingmapper_logo, size=(200, 120))
 
     ## Launch GUI Buttons
     pm_gui_text = sg.Text("Process\nSonar Log", font=("Helvetica", 10, "bold"), size=(11, 2))
-    pm_gui_btn = sg.Button("Single Log", key="launch_pingmapper_gui", button_color="green", size=(10, 2))
-    pm_batch_gui_btn = sg.Button("Batch\nSonar Logs", key="launch_pingmapper_batch_gui", button_color="darkgreen", size=(10, 2))
+    pm_gui_btn = sg.Button("Single Log", key="launch_pingmapper_gui", button_color="green", size=(10, 2), disabled=pmversion is None)
+    pm_batch_gui_btn = sg.Button("Batch\nSonar Logs", key="launch_pingmapper_batch_gui", button_color="darkgreen", size=(10, 2), disabled=pmversion is None)
 
     ## Test Buttons
     pm_test_text = sg.Text("Test\nPINGMapper", font=("Helvetica", 10, "bold"),size=(11, 2))
-    pm_test_single_btn = sg.Button("Small\nDataset", key="test", button_color="navy", size=(10, 2))
-    pm_test_batch_btn = sg.Button("Large\nDataset", key="test_large", size=(10, 2))
+    pm_test_single_btn = sg.Button("Small\nDataset", key="test", button_color="navy", size=(10, 2), disabled=pmversion is None)
+    pm_test_batch_btn = sg.Button("Large\nDataset", key="test_large", size=(10, 2), disabled=pmversion is None)
 
     ## Update Installation Buttons
     pm_install_text = sg.Text("Update\nPINGMapper", font=("Helvetica", 10, "bold"),size=(11, 2))
-    pm_install_btn = sg.Button("Update", key="pinginstaller", button_color="darkorange", size=(10, 2))
-    pm_check_btn = sg.Button("Check for Updates", key="check_updates", button_color="grey", size=(10, 2))
+    pm_install_btn = sg.Button("Update", key="pinginstaller", button_color="darkorange", size=(10, 2), disabled=pmversion is None)
+    pm_check_btn = sg.Button("Check for Updates", key="check_updates", button_color="grey", size=(10, 2), disabled=pmversion is None)
+
+    rm_desc = sg.Text("RockMapper ({}) - Predict and map rocky substrate from side-scan sonar mosaics.".format(
+        'ver. ' + rmversion if rmversion is not None else 'not installed'),
+        font=("Helvetica", 10), justification="left", size=(30, 5))
+    rm_logo = sg.Image(rockmapper_logo, subsample=3)
+    rm_gui_text = sg.Text("Map\nSubstrate", font=("Helvetica", 10, "bold"), size=(11, 2))
+    rm_gui_btn = sg.Button("RockMapper", key="launch_rockmapper_gui",
+                           button_color="green", size=(10, 2), disabled=rmversion is None)
 
 
     #############
@@ -79,13 +97,16 @@ def wizard():
         [pm_test_text, sg.VerticalSeparator(), pm_test_single_btn, pm_test_batch_btn],
         [pm_install_text, sg.VerticalSeparator(), pm_install_btn, pm_check_btn],
         [sg.HorizontalSeparator()],
+        [rm_logo, rm_desc],
+        [rm_gui_text, sg.VerticalSeparator(), rm_gui_btn],
+        [sg.HorizontalSeparator()],
         [sg.HorizontalSeparator()],
         [exit_btn],
     ]
 
 
     layout2 =[[sg.Column(layout, scrollable=True,  vertical_scroll_only=True, size_subsample_height=1)]]
-    window = sg.Window('PING Wizard', layout2, resizable=True)
+    window = sg.Window('PING Wizard', layout2, resizable=True, finalize=True)
     pre_minimize_state = {'state': 'normal'}
 
     def _minimize_wizard(win):
@@ -148,11 +169,20 @@ def wizard():
         if read_result is None:
             break
         event, values = read_result
-        if event == "exit_pingwizard" or event == "Submit":
+        if event in (sg.WIN_CLOSED, "exit_pingwizard", "Submit"):
             break
 
         module_name = None
         module_args = []
+
+        if (event in ("launch_pingmapper_gui", "launch_pingmapper_batch_gui",
+                      "test", "test_large", "pinginstaller", "check_updates")
+                and pmversion is None):
+            sg.popup_error("PINGMapper is not installed in this Python environment.")
+            continue
+        if event == "launch_rockmapper_gui" and rmversion is None:
+            sg.popup_error("RockMapper is not installed in this Python environment.")
+            continue
 
         # Launch PINGMapper GUI
         if event == "launch_pingmapper_gui":
@@ -166,6 +196,11 @@ def wizard():
             # Set the arguments for the PINGMapper Batch GUI
             module_name = "pingmapper"
             module_args = ["gui_batch"]
+
+        elif event == "launch_rockmapper_gui":
+            print("Launching RockMapper GUI...")
+            module_name = "rockmapper"
+            module_args = ["gui"]
 
         elif event == "test":
             print("Testing PINGMapper...")
@@ -242,15 +277,15 @@ pause
             result = subprocess.run(cmd, env=os.environ.copy())
             if result.returncode != 0:
                 print(f"Warning: {module_name} exited with code {result.returncode}")
+                sg.popup_error("{} exited with code {}. See the terminal for details.".format(
+                    module_name, result.returncode), title="PING Wizard")
+        except OSError as exc:
+            sg.popup_error("Could not launch {}: {}".format(module_name, exc), title="PING Wizard")
         finally:
             time.sleep(1)
             _restore_wizard(window)
 
-    # window.close()
-
-    if event == "Quit":
-        window.close()
-        sys.exit()
+    window.close()
 
 if __name__ == "__main__":
 
