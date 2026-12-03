@@ -22,6 +22,7 @@ pingmapper_logo = os.path.join(env_dir, 'pingmapper_config', pingmapper_logo_nam
 if not os.path.isfile(pingmapper_logo):
     pingmapper_logo = os.path.join(SCRIPT_DIR, "assets", pingmapper_logo_name)
 rockmapper_logo = os.path.join(SCRIPT_DIR, "assets", "RockMapper_Logo.png")
+ghostvision_logo = os.path.join(SCRIPT_DIR, "assets", "GhostVision_Logo.png")
 def _start_installer(conda, conda_base, utility):
     if utility not in ('pingmapper', 'rockmapper', 'ghostvision'):
         raise ValueError('Unsupported utility: {}'.format(utility))
@@ -164,7 +165,9 @@ def wizard():
     gv_desc = sg.Text(
         "GhostVision ({}) - Detect and map derelict crab pots from side-scan sonar."
         .format('installed' if gvversion is not None else 'not installed'),
-        font=("Helvetica", 10), justification="left", size=(50, 3))
+        font=("Helvetica", 10), justification="left", size=(30, 5))
+    gv_logo = (sg.Image(ghostvision_logo) if os.path.isfile(ghostvision_logo)
+               else sg.Text(""))
     gv_gui_btn = sg.Button("GhostVision", key="launch_ghostvision_gui",
                            button_color="green", size=(12, 2), disabled=gvversion is None)
     gv_download_btn = sg.Button("Download\nModel", key="ghostvision_download",
@@ -232,7 +235,7 @@ def wizard():
         [rm_gui_text, sg.VerticalSeparator(), rm_gui_btn, rm_install_btn],
     ]
     gv_panel = [
-        [gv_desc],
+        [gv_logo, gv_desc],
         [sg.Text('Environment:', size=(11, 1)),
          sg.Combo(list(gv_choices),
                   default_value=next(iter(gv_choices), ''),
