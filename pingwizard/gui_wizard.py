@@ -245,7 +245,7 @@ def wizard():
         [title],
         [version],
         [sg.HorizontalSeparator()],
-        [sg.pin(sg.Column(splash, key="panel_splash"))],
+        [sg.Push(), sg.pin(sg.Column(splash, key="panel_splash")), sg.Push()],
         selector,
         [sg.HorizontalSeparator()],
         [sg.pin(sg.Column(pm_panel, key="panel_pm", visible=False))],
