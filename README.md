@@ -1,4 +1,8 @@
 # PINGWizard
+[![PyPI - Version](https://img.shields.io/pypi/v/pingwizard?style=flat-square&label=Latest%20Version%20(PyPi))](https://pypi.org/project/pingwizard/)
+
+![PINGMapper_Logo](https://github.com/CameronBodine/PINGWizard/blob/main/pingwizard/assets/PINGWizard_Gemini_Generated_Image_5nxm125nxm125nxm.jpg?raw=true)
+
 Light-weight interface for running PING ecosystem (PINGMapper, etc.)
 
 - Launch PINGMapper (single or batch), RockMapper, and GhostVision from the dedicated `pingwizard` environment. PINGInstaller creates or updates this environment from [`pingwizard/conda/pingwizard.yml`](pingwizard/conda/pingwizard.yml) when installing PINGMapper or RockMapper.
@@ -12,5 +16,3 @@ Light-weight interface for running PING ecosystem (PINGMapper, etc.)
 ## Verbosity
 - Default: Updates run with maximum verbosity (debug) when triggered from the wizard.
 - Quiet mode: Set environment variable `PINGINSTALLER_VERBOSITY=quiet` before launching PINGWizard to suppress extra solver output, or use `python -m pinginstaller -q` when running from the terminal.
-
-[![PyPI - Version](https://img.shields.io/pypi/v/pingwizard?style=flat-square&label=Latest%20Version%20(PyPi))](https://pypi.org/project/pingwizard/)
