@@ -198,7 +198,8 @@ def wizard():
                    else sg.Text("PW", font=("Helvetica", 48, "bold"), justification="center"))
     splash = [
         [sg.Push(), splash_logo, sg.Push()],
-        [sg.Push(), sg.Text("PINGWizard: The Gateway to the", font=("Helvetica", 14)),
+        [sg.Push(), sg.Text("" \
+        "The Gateway to the", font=("Helvetica", 14)),
          sg.Text("PING Ecosystem", font=("Helvetica", 14, "underline"),
                  text_color="blue", enable_events=True, key="-ECOSYSTEM_LINK-",
                  tooltip=ecosystem_url),
