@@ -100,7 +100,8 @@ def linux_shortcut(conda_base: str, conda_env: str, f: str):
 
 def create_shortcut():
 
-    conda_env = os.environ['CONDA_PREFIX']
+    # conda_env = os.environ['CONDA_PREFIX']
+    conda_env = "pingwizard"
     conda_base = subprocess.run(
         [os.environ.get('CONDA_EXE', 'conda'), 'info', '--base'],
         check=True, capture_output=True, text=True).stdout.strip()
