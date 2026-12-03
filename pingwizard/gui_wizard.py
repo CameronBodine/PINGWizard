@@ -134,6 +134,10 @@ def wizard():
     pm_gui_text = sg.Text("Process\nSonar Log", font=("Helvetica", 10, "bold"), size=(11, 2))
     pm_gui_btn = sg.Button("Single Log", key="launch_pingmapper_gui", button_color="green", size=(10, 2), disabled=pmversion is None)
     pm_batch_gui_btn = sg.Button("Batch\nSonar Logs", key="launch_pingmapper_batch_gui", button_color="darkgreen", size=(10, 2), disabled=pmversion is None)
+    pm_mosaic_text = sg.Text("Merge\nMosaics", font=("Helvetica", 10, "bold"), size=(11, 2))
+    pm_mosaic_btn = sg.Button("Merge\nMosaics", key="launch_pingmapper_mosaic",
+                              button_color="green", size=(10, 2), disabled=pmversion is None,
+                              tooltip="Merge existing sonar mosaics from multiple recordings using a batch folder or manifest.")
 
     ## Test Buttons
     pm_test_text = sg.Text("Test\nPINGMapper", font=("Helvetica", 10, "bold"),size=(11, 2))
@@ -222,6 +226,7 @@ def wizard():
         # [pm_title],
         # [pm_desc],
         [pm_gui_text, sg.VerticalSeparator(), pm_gui_btn, pm_batch_gui_btn],
+        [pm_mosaic_text, sg.VerticalSeparator(), pm_mosaic_btn],
         [pm_test_text, sg.VerticalSeparator(), pm_test_single_btn, pm_test_batch_btn],
         [pm_install_text, sg.VerticalSeparator(), pm_install_btn, pm_check_btn],
     ]
@@ -342,7 +347,7 @@ def wizard():
         module_name = None
         module_args = []
 
-        if (event in ("launch_pingmapper_gui", "launch_pingmapper_batch_gui",
+        if (event in ("launch_pingmapper_gui", "launch_pingmapper_batch_gui", "launch_pingmapper_mosaic",
                       "test", "test_large", "check_updates")
                 and pmversion is None):
             sg.popup_error("PINGMapper was not found in a supported Conda environment.")
@@ -366,6 +371,10 @@ def wizard():
             # Set the arguments for the PINGMapper Batch GUI
             module_name = "pingmapper"
             module_args = ["gui_batch"]
+
+        elif event == "launch_pingmapper_mosaic":
+            print("Launching PINGMapper mosaic merge GUI...")
+            module_name = "pingmapper.main_mosaic"
 
         elif event == "launch_rockmapper_gui":
             print("Launching RockMapper GUI...")

@@ -6,6 +6,7 @@
 Light-weight interface for running PING ecosystem (PINGMapper, etc.)
 
 - Launch PINGMapper (single or batch), RockMapper, and GhostVision from the dedicated `pingwizard` environment. PINGInstaller creates or updates this environment from [`pingwizard/conda/pingwizard.yml`](pingwizard/conda/pingwizard.yml) when installing PINGMapper or RockMapper.
+- In the PINGMapper panel, **Merge Mosaics** opens the mosaic merge GUI for existing sonar mosaics from a batch folder or manifest. This requires a PINGMapper installation that includes `pingmapper.main_mosaic`.
 - Run `conda activate pingwizard` followed by `python -m pingwizard`, or use the shortcut created by PINGInstaller.
 - The wizard discovers PINGMapper in `ping`, RockMapper in `rockmapper_torch`, `rockmapper`, or `rockmapper_torch_gpu`, and GhostVision in `ghostvision`. It launches each utility in its own environment. If multiple RockMapper environments exist, select one in the wizard.
 - If a utility is missing, use **Install** for PINGMapper or RockMapper. RockMapper uses a single Torch environment. The wizard asks for confirmation, then closes and starts PINGInstaller from the base environment. On Windows, progress appears in a new console; on other systems, see the terminal that launched PINGWizard. An existing target environment may be updated with `--prune`, which removes packages not in its environment file.

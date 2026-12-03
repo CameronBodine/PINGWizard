@@ -133,6 +133,38 @@ class WizardTest(unittest.TestCase):
                     envs['pingmapper'][0][0], 'python', '-m', module, argument])
                 self.assertFalse(errors)
 
+    def test_mosaic_button_launches_gui_and_requires_pingmapper(self):
+        event = 'launch_pingmapper_mosaic'
+        buttons, calls, errors, envs = self.run_wizard({'pingmapper': '1'}, event)
+        self.assertFalse(buttons[event])
+        self.assertEqual(calls[0].args[0], [
+            'conda', 'run', '--no-capture-output', '--prefix',
+            envs['pingmapper'][0][0], 'python', '-m', 'pingmapper.main_mosaic'])
+        self.assertFalse(errors)
+        buttons, calls, errors, _ = self.run_wizard({}, event)
+        self.assertTrue(buttons[event])
+        self.assertFalse(calls)
+        self.assertTrue(errors)
+
+    def test_mosaic_button_tooltip_and_selected_environment(self):
+        pm_envs = [(r'Z:\conda\envs\ping', '1'), (r'Z:\other\ping', '2')]
+        envs = {'pingmapper': pm_envs, 'rockmapper': [], 'ghostvision': []}
+        values = {'pingmapper_env': '{} (v{})'.format(*pm_envs[1])}
+        with mock.patch.object(gui_wizard, 'discover',
+                               return_value=('conda', r'Z:\conda', envs, [])), \
+                mock.patch.object(gui_wizard, 'sg') as sg, \
+                mock.patch.object(gui_wizard.subprocess, 'run') as run, \
+                mock.patch.object(gui_wizard.time, 'sleep'):
+            sg.WIN_CLOSED = None
+            sg.Window.return_value.read.side_effect = [
+                ('launch_pingmapper_mosaic', values), ('exit_pingwizard', {})]
+            run.return_value.returncode = 0
+            gui_wizard.wizard()
+            button = next(call for call in sg.Button.call_args_list
+                          if call.kwargs['key'] == 'launch_pingmapper_mosaic')
+        self.assertIn('sonar mosaics', button.kwargs['tooltip'])
+        self.assertEqual(run.call_args.args[0][4], pm_envs[1][0])
+
     def test_selected_rockmapper_environment_is_used(self):
         rock_envs = [(r'Z:\conda\envs\rockmapper_torch', '1'),
                      (r'Z:\conda\envs\rockmapper_torch_gpu', '2')]
