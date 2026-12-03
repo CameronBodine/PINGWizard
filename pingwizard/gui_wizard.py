@@ -157,9 +157,9 @@ def wizard():
     rm_gui_text = sg.Text("Map\nSubstrate", font=("Helvetica", 10, "bold"), size=(11, 2))
     rm_gui_btn = sg.Button("RockMapper", key="launch_rockmapper_gui",
                            button_color="green", size=(10, 2), disabled=rmversion is None)
-    rm_install_btn = sg.Button("Install", key="install_rockmapper",
-                               button_color="darkorange", size=(10, 2),
-                               disabled=rm_standard_installed)
+    rm_install_btn = sg.Button("Update" if rm_standard_installed else "Install",
+                               key="install_rockmapper",
+                               button_color="darkorange", size=(10, 2))
 
     gv_desc = sg.Text(
         "GhostVision ({}) - Detect and map derelict crab pots from side-scan sonar."
@@ -169,9 +169,9 @@ def wizard():
                            button_color="green", size=(12, 2), disabled=gvversion is None)
     gv_download_btn = sg.Button("Download\nModel", key="ghostvision_download",
                                 size=(12, 2), disabled=gvversion is None)
-    gv_install_btn = sg.Button("Install CPU", key="install_ghostvision",
-                               button_color="darkorange", size=(12, 2),
-                               disabled=gvversion is not None)
+    gv_install_btn = sg.Button("Update CPU" if gvversion is not None else "Install CPU",
+                               key="install_ghostvision",
+                               button_color="darkorange", size=(12, 2))
 
 
     #############
@@ -347,14 +347,8 @@ def wizard():
         if event == "launch_rockmapper_gui" and rmversion is None:
             sg.popup_error("RockMapper was not found in a supported Conda environment.")
             continue
-        if event == "install_rockmapper" and rm_standard_installed:
-            sg.popup_error("RockMapper is already installed in a standard environment.")
-            continue
         if event in ("launch_ghostvision_gui", "ghostvision_download") and gvversion is None:
             sg.popup_error("GhostVision was not found in a supported Conda environment.")
-            continue
-        if event == "install_ghostvision" and gvversion is not None:
-            sg.popup_error("GhostVision is already installed in the ghostvision environment.")
             continue
 
         # Launch PINGMapper GUI

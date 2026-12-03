@@ -109,7 +109,7 @@ class WizardTest(unittest.TestCase):
                 self.assertEqual(buttons['test'], pm_disabled)
                 self.assertFalse(buttons['pinginstaller'])
                 self.assertEqual(buttons['launch_rockmapper_gui'], rm_disabled)
-                self.assertEqual(buttons['install_rockmapper'], not rm_disabled)
+                self.assertFalse(buttons['install_rockmapper'])
                 self.assertNotIn('install_rockmapper_gpu', buttons)
                 if module:
                     self.assertEqual(calls[0].args[0], [
@@ -171,15 +171,15 @@ class WizardTest(unittest.TestCase):
                     else:
                         start.assert_not_called()
                     self.assertIn('--prune', sg.popup_yes_no.call_args.args[0])
-    def test_rockmapper_install_availability(self):
+    def test_rockmapper_install_button_label(self):
         cases = (
-            ([], False),
-            ([('rockmapper_torch', '1')], True),
-            ([('rockmapper', '1')], True),
-            ([('rockmapper_torch_gpu', '2')], False),
-            ([('rockmapper_torch', '1'), ('rockmapper_torch_gpu', '2')], True),
+            ([], 'Install'),
+            ([('rockmapper_torch', '1')], 'Update'),
+            ([('rockmapper', '1')], 'Update'),
+            ([('rockmapper_torch_gpu', '2')], 'Install'),
+            ([('rockmapper_torch', '1'), ('rockmapper_torch_gpu', '2')], 'Update'),
         )
-        for variants, install_disabled in cases:
+        for variants, label in cases:
             with self.subTest(variants=variants):
                 envs = {'pingmapper': [], 'ghostvision': [], 'rockmapper': [
                     (r'Z:\conda\envs\{}'.format(name), version) for name, version in variants]}
@@ -189,10 +189,10 @@ class WizardTest(unittest.TestCase):
                     sg.WIN_CLOSED = None
                     sg.Window.return_value.read.return_value = ('exit_pingwizard', {})
                     gui_wizard.wizard()
-                    buttons = {call.kwargs['key']: call.kwargs.get('disabled', False)
-                               for call in sg.Button.call_args_list}
-                self.assertEqual(buttons['install_rockmapper'], install_disabled)
-                self.assertNotIn('install_rockmapper_gpu', buttons)
+                    button = next(call for call in sg.Button.call_args_list
+                                  if call.kwargs['key'] == 'install_rockmapper')
+                self.assertEqual(button.args[0], label)
+                self.assertFalse(button.kwargs.get('disabled', False))
 
     def test_installer_start_failure_is_reported(self):
         with mock.patch.object(gui_wizard, 'discover',
@@ -214,7 +214,7 @@ class WizardTest(unittest.TestCase):
             with self.subTest(event=event):
                 buttons, calls, errors, envs = self.run_wizard({'ghostvision': '2'}, event)
                 self.assertFalse(buttons[event])
-                self.assertTrue(buttons['install_ghostvision'])
+                self.assertFalse(buttons['install_ghostvision'])
                 self.assertEqual(calls[0].args[0], [
                     'conda', 'run', '--no-capture-output', '--prefix',
                     envs['ghostvision'][0][0], 'python', '-m', 'ghostvision', *args])
@@ -247,7 +247,7 @@ class WizardTest(unittest.TestCase):
             self.assertEqual(panels['panel_gv'].update.call_args_list,
                              [mock.call(visible=True), mock.call(visible=False)])
 
-    def test_ghostvision_install_refuses_existing_installation(self):
+    def test_ghostvision_install_button_updates_existing_installation(self):
         envs = {'pingmapper': [], 'rockmapper': [],
                 'ghostvision': [(r'Z:\conda\envs\ghostvision', '2')]}
         with mock.patch.object(gui_wizard, 'discover',
@@ -255,11 +255,14 @@ class WizardTest(unittest.TestCase):
                 mock.patch.object(gui_wizard, 'sg') as sg, \
                 mock.patch.object(gui_wizard, '_start_installer') as start:
             sg.WIN_CLOSED = None
+            sg.popup_yes_no.return_value = 'Yes'
             sg.Window.return_value.read.side_effect = [
                 ('install_ghostvision', {}), ('exit_pingwizard', {})]
             gui_wizard.wizard()
-            start.assert_not_called()
-            self.assertIn('already installed', sg.popup_error.call_args.args[0])
+            start.assert_called_once_with('conda', r'Z:\conda', 'ghostvision')
+            button = next(call for call in sg.Button.call_args_list
+                          if call.kwargs['key'] == 'install_ghostvision')
+            self.assertEqual(button.args[0], 'Update CPU')
 
 
 class InstallerLaunchTest(unittest.TestCase):
