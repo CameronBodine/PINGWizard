@@ -16,7 +16,8 @@ setup(
     long_description=LONG_DESCRIPTION,
     long_description_content_type='text/markdown',
     packages=find_packages(),
-    package_data={"pingwizard": ["assets/PINGMapper_Logo_small.png", "assets/RockMapper_Logo.png"]},
+    package_data={"pingwizard": ["assets/PINGMapper_Logo_small.png", "assets/RockMapper_Logo.png",
+                                "assets/PINGWizard_Logo.png"]},
     data_files=[("pingmapper_config", ["pingwizard/assets/PINGMapper_Logo_small.png"])],
     classifiers=[
         "Development Status :: 3 - Alpha",

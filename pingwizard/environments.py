@@ -9,6 +9,7 @@ import subprocess
 ENVIRONMENT_NAMES = {
     'pingmapper': ('ping',),
     'rockmapper': ('rockmapper_torch', 'rockmapper', 'rockmapper_torch_gpu'),
+    'ghostvision': ('ghostvision',),
 }
 
 

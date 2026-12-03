@@ -1,0 +1,10 @@
+name: pingwizard
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - pip
+  - tk
+  - pip:
+      - pingwizard
+      - freesimplegui
