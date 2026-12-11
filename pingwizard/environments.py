@@ -53,5 +53,8 @@ def discover():
 
 
 def command(conda, prefix, module, args):
-    return [conda, 'run', '--no-capture-output', '--prefix', prefix,
-            'python', '-m', module, *args]
+    cmd = [conda, 'run']
+    # mamba 2.x `run` rejects --no-capture-output
+    if 'mamba' not in os.path.basename(conda).lower():
+        cmd.append('--no-capture-output')
+    return cmd + ['--prefix', prefix, 'python', '-m', module, *args]
